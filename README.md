@@ -59,7 +59,7 @@ No jogo: MP → Servidor `ws://IP_DO_PC:8080` → Conectar.
 - Boneco duro substituído pelo corpo articulado do jogo, com todas as animações
 - Ferramentas visíveis na mão dos outros jogadores
 - Soco e marreta agora também acertam outros jogadores
-- Servidor repassa os dados de animação (o jogo também funciona com o servidor antigo, só com menos detalhes)
+- Animações chegam pelo repasse genérico: funcionam até sem atualizar o servidor
 
 ## Mudanças da v3 (em relação à v2)
 

@@ -431,7 +431,8 @@
       var now = performance.now();
       if (m.t === 'welcome') { myId = m.id; if (m.color != null) myColor = m.color; addScore(myId, playerName, myColor); updateBoard(); resendOwnedWorld(); }
       else if (m.t === 'roster') { (m.players || []).forEach(upsertRemote); updateBoard(); }
-      else if (m.t === 'state') { upsertRemote(m); }
+      else if (m.t === 'state') { var rr0 = remotes.get(m.id); if (rr0 && rr0.hasPose) { m = { id: m.id, name: m.name, color: m.color }; } upsertRemote(m); }
+      else if (m.t === 'pose') { m.id = (m.from != null ? m.from : m.id); if (m.id == null) return; upsertRemote(m); var rr1 = remotes.get(m.id); if (rr1) rr1.hasPose = true; }
       else if (m.t === 'leave') { removeRemote(m.id); }
       else if (m.t === 'shot') { var rs = remotes.get(m.from); if (rs) rs.anim.mz = 0.06; }
       else if (m.t === 'hit') { if (m.to === myId) mpApplyDamage(m.from, m.dmg, m.weapon, m); }
@@ -586,14 +587,20 @@
     };
 
     // envia o estado local a ~20 Hz
+    // Envia a 20 Hz uma mensagem 'pose' (posição + animação). Ela passa pelo repasse genérico,
+    // então funciona até com a versão antiga do servidor. A 'state' (só posição) vai a 4 Hz
+    // para o servidor saber onde cada um está quando alguém novo entra.
+    var poseCount = 0;
     setInterval(function () {
-      if (!connected || !player) return;
+      if (!connected || !player || myId == null) return;
       var f2 = function (v) { return Math.round((+v || 0) * 100) / 100; };
-      send({ t: 'state', x: +player.x.toFixed(3), y: +player.y.toFixed(3), z: +player.z.toFixed(3), yaw: +player.yaw.toFixed(3), bodyYaw: +(player.bodyYaw || 0).toFixed(3), pitch: +player.pitch.toFixed(3), tool: player.tool,
+      var base = { x: +player.x.toFixed(3), y: +player.y.toFixed(3), z: +player.z.toFixed(3), yaw: +player.yaw.toFixed(3), bodyYaw: +(player.bodyYaw || 0).toFixed(3), pitch: +player.pitch.toFixed(3), tool: player.tool };
+      if (poseCount++ % 5 === 0) send(Object.assign({ t: 'state' }, base));
+      send(Object.assign({ t: 'pose', id: myId, name: playerName, color: myColor }, base, {
         vx: f2(player.vx), vy: f2(player.vy), vz: f2(player.vz), g: player.grounded ? 1 : 0, c: player.crouching ? 1 : 0, sp: player.sprinting ? 1 : 0,
         sl: f2(Math.max(0, player.slideTimer)), kt: f2(Math.max(0, player.kickTimer)), pt: f2(Math.max(0, player.punchTimer)), ps: player.punchSide > 0 ? 1 : -1,
         ht: f2(Math.max(0, player.hammerTimer)), ta: f2(Math.max(0, player.throwAnim)), gr: (typeof grabState !== 'undefined' && grabState.target) ? 1 : 0,
-        gd: (typeof grabState !== 'undefined') ? f2(grabState.dist) : 2.4 });
+        gd: (typeof grabState !== 'undefined') ? f2(grabState.dist) : 2.4 }));
     }, 50);
 
     // ---------- interpolation + world sync loop ----------
