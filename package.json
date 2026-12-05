@@ -1,0 +1,13 @@
+{
+  "name": "caosbox-fps-multiplayer",
+  "version": "3.0.0",
+  "description": "Servidor relay WebSocket (zero dependências) para o multiplayer do CaosBox FPS.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: caosbox-fps-mp-pb
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    autoDeploy: true
