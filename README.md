@@ -26,8 +26,10 @@ mesmo servidor.
 
 ## O que tem no multiplayer
 
-- Avatares coloridos com nome em cima de cada jogador
-- PvP: pistola (32 de dano), chute (30), explosões (até 80) — tiros não atravessam paredes
+- Os outros jogadores aparecem com **o mesmo corpo/skin que você**, com nome em cima
+- **Animações completas** dos outros: andar, correr, agachar, deslizar, pular, soco, marretada, chute, mirar/atirar (com clarão), arremessar bomba e segurar objeto (com o feixe)
+- Ferramenta que cada um está segurando aparece na mão (marreta, pistola, bomba, criador)
+- PvP: pistola (32 de dano), soco (20), marreta (60), chute (30), explosões (até 80) — tiros não atravessam paredes
 - Vida 100, tela "VOCÊ MORREU", renasce em 3 s
 - Placar abates/mortes e kill feed
 - Props e bombas criados por você aparecem para os outros (inclusive pra quem entrar depois)
@@ -51,6 +53,13 @@ mesmo servidor.
 node server.js          # no PC
 ```
 No jogo: MP → Servidor `ws://IP_DO_PC:8080` → Conectar.
+
+## Mudanças da v3.1
+
+- Boneco duro substituído pelo corpo articulado do jogo, com todas as animações
+- Ferramentas visíveis na mão dos outros jogadores
+- Soco e marreta agora também acertam outros jogadores
+- Servidor repassa os dados de animação (o jogo também funciona com o servidor antigo, só com menos detalhes)
 
 ## Mudanças da v3 (em relação à v2)
 

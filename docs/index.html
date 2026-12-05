@@ -4914,23 +4914,222 @@ input[type="range"] {
     }
 
     // ---------- avatar builders ----------
-    function makeAvatar(color) {
-      var g = new THREE.Group(); g.userData.remoteId = null;
-      var mat = new THREE.MeshLambertMaterial({ color: color });
-      var dark = new THREE.MeshLambertMaterial({ color: 0x232a33 });
-      var skin = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
-      var leg = new THREE.BoxGeometry(0.16, 0.86, 0.18);
-      var lL = new THREE.Mesh(leg, dark); lL.position.set(-0.1, 0.43, 0);
-      var lR = new THREE.Mesh(leg, dark); lR.position.set(0.1, 0.43, 0);
-      var pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.16, 0.22), mat); pelvis.position.y = 0.94;
-      var torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.26), mat); torso.position.y = 1.33;
-      var head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), skin); head.position.y = 1.8;
-      var arm = new THREE.BoxGeometry(0.12, 0.6, 0.14);
-      var aL = new THREE.Mesh(arm, mat); aL.position.set(-0.3, 1.33, 0);
-      var aR = new THREE.Mesh(arm, mat); aR.position.set(0.3, 1.33, 0);
-      g.add(lL, lR, pelvis, torso, head, aL, aR);
-      g.userData.parts = [lL, lR, pelvis, torso, head, aL, aR];
-      return g;
+    // ---------- avatar = MESMO corpo articulado do jogador local (mesma skin) ----------
+    var GC = {};
+    function G(w, h, d) { var k = w + 'x' + h + 'x' + d; return GC[k] || (GC[k] = new THREE.BoxGeometry(w, h, d)); }
+    function M(geo, mat, x, y, z, parent, shadow) { var m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); if (shadow) m.castShadow = true; parent.add(m); return m; }
+    var MAT_SIGHT = new THREE.MeshBasicMaterial({ color: 0x4dff88 });
+    var MAT_SPAWN_W = new THREE.MeshBasicMaterial({ color: 0xffaa2b, wireframe: true });
+    var MAT_SPAWN_C = new THREE.MeshBasicMaterial({ color: 0x38e4ff });
+    var MAT_MUZZLE = new THREE.MeshBasicMaterial({ color: 0xffdf70, transparent: true, opacity: 0.92 });
+    var MAT_BEAM = (typeof MAT.beam !== 'undefined') ? MAT.beam : new THREE.MeshBasicMaterial({ color: 0x38e4ff, transparent: true, opacity: 0.6 });
+    function makeAvatar() {
+      var root = new THREE.Group(); root.userData.remoteId = null;
+      var body = new THREE.Group(); root.add(body);
+      var pelvisPivot = new THREE.Group(); pelvisPivot.position.y = 0.88; body.add(pelvisPivot);
+      M(G(0.37, 0.14, 0.22), MAT.pPants, 0, 0, 0, pelvisPivot, true);
+      M(G(0.40, 0.065, 0.245), MAT.pBoot, 0, 0.055, 0, pelvisPivot);
+      M(G(0.08, 0.072, 0.03), MAT.pAccent, 0, 0.055, -0.125, pelvisPivot);
+      M(G(0.06, 0.11, 0.11), MAT.pPouch, -0.22, 0.02, -0.02, pelvisPivot);
+      M(G(0.06, 0.11, 0.11), MAT.pPouch, 0.22, 0.02, -0.02, pelvisPivot);
+      var spinePivot = new THREE.Group(); spinePivot.position.y = 0.07; pelvisPivot.add(spinePivot);
+      M(G(0.38, 0.22, 0.22), MAT.pShirt, 0, 0.11, 0, spinePivot, true);
+      M(G(0.44, 0.35, 0.26), MAT.pVest, 0, 0.36, 0, spinePivot, true);
+      for (var i = -1; i <= 1; i++) M(G(0.095, 0.14, 0.055), MAT.pPouch, i * 0.12, 0.27, -0.145, spinePivot);
+      M(G(0.14, 0.06, 0.03), MAT.pAccent, 0, 0.44, -0.135, spinePivot);
+      M(G(0.30, 0.32, 0.14), MAT.pPouch, 0, 0.36, 0.18, spinePivot, true);
+      M(G(0.24, 0.04, 0.02), MAT.pAccent, 0, 0.44, 0.255, spinePivot);
+      var headPivot = new THREE.Group(); headPivot.position.y = 0.56; spinePivot.add(headPivot);
+      M(G(0.13, 0.08, 0.13), MAT.pSkin, 0, 0.03, 0, headPivot);
+      M(G(0.25, 0.27, 0.25), MAT.pSkin, 0, 0.19, 0, headPivot, true);
+      M(G(0.275, 0.15, 0.275), MAT.pVest, 0, 0.26, 0.005, headPivot, true);
+      M(G(0.24, 0.085, 0.04), MAT.pVisor, 0, 0.20, -0.125, headPivot);
+      function arm(side) {
+        var sh = new THREE.Group(); sh.position.set(side * 0.29, 0.48, 0);
+        M(G(0.15, 0.12, 0.16), MAT.pVest, 0, -0.02, 0, sh);
+        M(G(0.13, 0.29, 0.13), MAT.pShirt, 0, -0.15, 0, sh, true);
+        var elbow = new THREE.Group(); elbow.position.y = -0.29; sh.add(elbow);
+        M(G(0.115, 0.26, 0.115), MAT.pSkin, 0, -0.13, 0, elbow, true);
+        M(G(0.128, 0.06, 0.128), MAT.pShirt, 0, -0.03, 0, elbow);
+        M(G(0.105, 0.11, 0.11), MAT.pGlove, 0, -0.29, 0, elbow);
+        var hand = new THREE.Group(); hand.position.y = -0.29; elbow.add(hand); // ponto onde a ferramenta é segurada
+        spinePivot.add(sh);
+        return { sh: sh, elbow: elbow, hand: hand };
+      }
+      var armL = arm(-1), armR = arm(1);
+      function leg(side) {
+        var hip = new THREE.Group(); hip.position.set(side * 0.115, -0.05, 0);
+        M(G(0.155, 0.42, 0.165), MAT.pPants, 0, -0.20, 0, hip, true);
+        M(G(0.03, 0.14, 0.11), MAT.pPouch, side * 0.082, -0.20, 0, hip);
+        var knee = new THREE.Group(); knee.position.y = -0.40; hip.add(knee);
+        M(G(0.13, 0.11, 0.045), MAT.pBoot, 0, -0.01, -0.082, knee);
+        M(G(0.135, 0.39, 0.145), MAT.pPants, 0, -0.19, 0, knee, true);
+        var ankle = new THREE.Group(); ankle.position.y = -0.37; knee.add(ankle);
+        M(G(0.148, 0.105, 0.25), MAT.pBoot, 0, -0.03, -0.048, ankle, true);
+        M(G(0.156, 0.032, 0.265), MAT.pSole, 0, -0.075, -0.048, ankle);
+        M(G(0.14, 0.055, 0.06), MAT.pPouch, 0, -0.04, -0.16, ankle);
+        pelvisPivot.add(hip);
+        return { hip: hip, knee: knee, ankle: ankle };
+      }
+      var legL = leg(-1), legR = leg(1);
+
+      // ---- ferramentas na mão direita (versão 3ª pessoa das ferramentas do jogo) ----
+      // No espaço da mão: o antebraço aponta para -Y; "para frente" da mão = -Z.
+      var hammer = new THREE.Group();
+      M(G(0.042, 0.042, 0.62), MAT.plank, 0, 0, -0.22, hammer);
+      M(G(0.052, 0.052, 0.18), MAT.pBoot, 0, 0, 0.0, hammer);
+      M(G(0.13, 0.26, 0.13), MAT.steelFrame, 0, 0, -0.52, hammer, true);
+      M(G(0.136, 0.266, 0.035), MAT.pAccent, 0, 0, -0.52, hammer);
+      var pistol = new THREE.Group();
+      M(G(0.055, 0.28, 0.068), MAT.steelFrame, 0, -0.12, -0.06, pistol, true);
+      M(G(0.05, 0.24, 0.045), MAT.pBoot, 0, -0.10, -0.02, pistol);
+      M(G(0.046, 0.068, 0.12), MAT.pBoot, 0, 0.0, 0.02, pistol);
+      M(G(0.014, 0.014, 0.014), MAT_SIGHT, 0, -0.24, -0.1, pistol);
+      M(G(0.058, 0.12, 0.016), MAT.pAccent, 0, -0.10, -0.095, pistol);
+      var muzzle = M(G(0.14, 0.18, 0.14), MAT_MUZZLE, 0, -0.34, -0.06, pistol); muzzle.visible = false; muzzle.raycast = function () {};
+      var bomb = new THREE.Group();
+      M(G(0.14, 0.18, 0.10), MAT.bomb, 0, -0.06, -0.05, bomb, true);
+      M(G(0.148, 0.05, 0.03), MAT.pAccent, 0, -0.06, -0.10, bomb);
+      M(G(0.03, 0.03, 0.022), MAT.bombLedOn, 0.03, -0.08, -0.105, bomb);
+      var spawner = new THREE.Group();
+      M(G(0.14, 0.14, 0.14), MAT_SPAWN_W, 0, -0.06, -0.1, spawner);
+      M(G(0.06, 0.06, 0.06), MAT_SPAWN_C, 0, -0.06, -0.1, spawner);
+      [hammer, pistol, bomb, spawner].forEach(function (t) { t.visible = false; armR.hand.add(t); });
+      var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), MAT_BEAM);
+      beam.rotation.x = Math.PI / 2; beam.visible = false; beam.raycast = function () {};
+      body.add(beam);
+
+      root.userData.rig = {
+        body: body, pelvisPivot: pelvisPivot, spinePivot: spinePivot, headPivot: headPivot,
+        armL: armL, armR: armR, legL: legL, legR: legR,
+        tools: [null, hammer, pistol, bomb, spawner], muzzle: muzzle, beam: beam
+      };
+      return root;
+    }
+
+    // Animação procedural igual à do jogador local (andar, correr, agachar, deslizar, pular,
+    // soco, marreta, chute, tiro, arremesso, segurar objeto).
+    function animateRemote(r, dt, elapsed) {
+      var rig = r.group.userData.rig; if (!rig) return;
+      var a = r.anim;
+      // timers locais (iniciados pelos eventos recebidos)
+      a.kt = Math.max(0, a.kt - dt); a.pt = Math.max(0, a.pt - dt); a.ht = Math.max(0, a.ht - dt);
+      a.ta = Math.max(0, a.ta - dt); a.mz = Math.max(0, a.mz - dt);
+      var hSpeed = Math.hypot(a.vx, a.vz);
+      var sliding = a.sl > 0;
+      var targetBlend = (a.g && !sliding) ? Math.min(1, hSpeed / 4.2) : 0;
+      a.mb += (targetBlend - a.mb) * (1 - Math.exp(-10 * dt));
+      if (a.g && !sliding && hSpeed > 0.35) a.ph += hSpeed * (a.sp ? 1.48 : (a.c ? 2.05 : 1.75)) * dt;
+      var ph = a.ph, mb = a.mb, isRun = !!a.sp;
+      var byaw = r.group.rotation.y;
+      var fwdX = -Math.sin(byaw), fwdZ = -Math.cos(byaw), rgtX = Math.cos(byaw), rgtZ = -Math.sin(byaw);
+      var stride = mb * (isRun ? 0.92 : (a.c ? 0.48 : 0.62));
+      var fwdDot = (a.vx * fwdX + a.vz * fwdZ) / Math.max(1, hSpeed);
+      var signF = fwdDot >= -0.2 ? 1 : -1;
+      var strafeVel = a.vx * rgtX + a.vz * rgtZ;
+      var breath = Math.sin(elapsed * 2.2 + r.id) * 0.012;
+      var crouchAmt = a.c ? 1 : 0;
+      var P = rig.pelvisPivot, S = rig.spinePivot, LL = rig.legL, LR = rig.legR, AL = rig.armL, AR = rig.armR;
+
+      P.position.y = 0.87 + (sliding ? -0.44 : -crouchAmt * 0.28) + Math.abs(Math.sin(ph)) * 0.045 * mb;
+      P.rotation.y = Math.sin(ph) * 0.14 * mb;
+      P.rotation.z = Math.cos(ph) * 0.045 * mb;
+
+      if (sliding) {
+        S.rotation.set(0.56, 0.22, -0.14);
+        LR.hip.rotation.x = 1.38; LR.knee.rotation.x = -0.14; LR.ankle.rotation.x = 0.28;
+        LL.hip.rotation.x = 0.65; LL.knee.rotation.x = -1.62; LL.ankle.rotation.x = 0.2;
+      } else if (!a.g) {
+        var rise = Math.max(-1, Math.min(1, a.vy / 8));
+        S.rotation.set(-0.14 + rise * 0.05, 0, 0);
+        LL.hip.rotation.x = 0.42 + rise * 0.22; LL.knee.rotation.x = -0.95 - rise * 0.25;
+        LR.hip.rotation.x = -0.18 + rise * 0.15; LR.knee.rotation.x = -0.48;
+        LL.ankle.rotation.x = -0.22; LR.ankle.rotation.x = -0.15;
+      } else {
+        var sL = Math.sin(ph) * signF, sR = -sL;
+        var liftL = Math.max(0, Math.cos(ph) * signF), liftR = Math.max(0, -Math.cos(ph) * signF);
+        var crouchHip = crouchAmt * 0.62, crouchKnee = -crouchAmt * 1.05;
+        LL.hip.rotation.x = sL * stride + crouchHip;
+        LR.hip.rotation.x = sR * stride + crouchHip;
+        LL.knee.rotation.x = Math.min(0, -liftL * (isRun ? 1.28 : 0.78) * mb - Math.max(0, -sL) * 0.25 * mb + crouchKnee);
+        LR.knee.rotation.x = Math.min(0, -liftR * (isRun ? 1.28 : 0.78) * mb - Math.max(0, -sR) * 0.25 * mb + crouchKnee);
+        LL.ankle.rotation.x = Math.max(-0.45, Math.min(0.45, -LL.hip.rotation.x * 0.35 - LL.knee.rotation.x * 0.35));
+        LR.ankle.rotation.x = Math.max(-0.45, Math.min(0.45, -LR.hip.rotation.x * 0.35 - LR.knee.rotation.x * 0.35));
+        S.rotation.set(-(isRun ? 0.24 : 0.08) * mb - crouchAmt * 0.28 + breath, -Math.sin(ph) * 0.18 * mb, -strafeVel * 0.015);
+      }
+
+      // chute frontal (perna direita)
+      if (a.kt > 0) {
+        var k = 1 - a.kt / 0.48, hipA = 0, kneeA = 0, t;
+        if (k < 0.28) { t = k / 0.28; hipA = t * 1.45; kneeA = -t * 1.45; }
+        else if (k < 0.56) { t = (k - 0.28) / 0.28; hipA = 1.45 + Math.sin(t * Math.PI) * 0.22; kneeA = -1.45 * (1 - Math.min(1, t * 1.35)) - 0.06; }
+        else { t = (k - 0.56) / 0.44; hipA = 1.45 * (1 - t); kneeA = -0.35 * (1 - t); }
+        LR.hip.rotation.x = hipA; LR.knee.rotation.x = kneeA; LR.ankle.rotation.x = 0.32;
+        S.rotation.x += 0.22 * Math.sin(k * Math.PI);
+      }
+
+      // braços: balanço ao andar
+      var armSwing = Math.sin(ph) * (isRun ? 0.88 : 0.48) * mb;
+      AL.sh.rotation.set(-armSwing, 0, 0); AR.sh.rotation.set(armSwing, 0, 0);
+      AL.elbow.rotation.x = isRun ? 1.15 : 0.28 + Math.max(0, -armSwing) * 0.45;
+      AR.elbow.rotation.x = isRun ? 1.15 : 0.28 + Math.max(0, armSwing) * 0.45;
+
+      var tool = a.gr ? -1 : (a.tool | 0);
+      var aim = Math.max(-1.1, Math.min(1.1, a.pitch || 0));
+      // pose de cada ferramenta segurada
+      if (tool === 1) { AR.sh.rotation.x = 0.55; AR.elbow.rotation.x = 0.95; AL.sh.rotation.x = 0.5; AL.sh.rotation.z = -0.35; AL.elbow.rotation.x = 1.0; }
+      else if (tool === 2) { AR.sh.rotation.x = 1.5 + aim * 0.85; AR.sh.rotation.z = 0.08; AR.elbow.rotation.x = 0.06; AL.sh.rotation.x = 1.35 + aim * 0.8; AL.sh.rotation.z = -0.42; AL.elbow.rotation.x = 0.35; }
+      else if (tool === 3 || tool === 4) { AR.sh.rotation.x = 0.7 + aim * 0.3; AR.elbow.rotation.x = 0.9; }
+      else if (tool === -1) { // segurando objeto (pegar)
+        AR.sh.rotation.x = AL.sh.rotation.x = 1.35 + aim * 0.6;
+        AR.sh.rotation.z = 0.18; AL.sh.rotation.z = -0.18;
+        AR.elbow.rotation.x = AL.elbow.rotation.x = 0.25;
+      }
+      // soco (alternando os braços)
+      if (a.pt > 0) {
+        var pf = Math.sin((a.pt / 0.28) * Math.PI);
+        var pa = a.ps > 0 ? AR : AL;
+        pa.sh.rotation.x = (1.55 + aim * 0.5) * pf; pa.sh.rotation.z = 0; pa.elbow.rotation.x = 0.1 + (1 - pf) * 0.8;
+        S.rotation.y += (a.ps > 0 ? -0.25 : 0.25) * pf;
+      }
+      // marretada: levanta acima da cabeça e desce com força
+      if (a.ht > 0) {
+        var hk = 1 - a.ht / 0.56, sw;
+        if (hk < 0.42) sw = 0.55 + (hk / 0.42) * 2.45;            // levantar
+        else if (hk < 0.58) sw = 3.0 - ((hk - 0.42) / 0.16) * 2.3; // golpe
+        else sw = 0.7 - ((hk - 0.58) / 0.42) * 0.15;              // recuperar
+        AR.sh.rotation.x = sw; AR.elbow.rotation.x = hk < 0.42 ? 0.6 : 0.15;
+        AL.sh.rotation.x = sw - 0.1; AL.sh.rotation.z = -0.2; AL.elbow.rotation.x = hk < 0.42 ? 0.7 : 0.2;
+        S.rotation.x += hk < 0.42 ? 0.12 * (hk / 0.42) : -0.3 * Math.sin(Math.min(1, (hk - 0.42) / 0.3) * Math.PI);
+      }
+      // arremesso (bomba / objeto)
+      if (a.ta > 0) {
+        var tf = a.ta / 0.28; // 1 -> 0
+        AR.sh.rotation.x = 0.6 + 2.3 * Math.sin(tf * Math.PI * 0.5); AR.elbow.rotation.x = 0.3 + tf * 0.6;
+        S.rotation.y += 0.25 * tf;
+      }
+      // recuo do tiro
+      if (a.mz > 0 && tool === 2) AR.sh.rotation.x += 0.18 * (a.mz / 0.06);
+
+      // cabeça olha para onde o jogador mira
+      var yawDiff = (a.yaw || 0) - byaw;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      rig.headPivot.rotation.y = Math.max(-0.65, Math.min(0.65, yawDiff));
+      rig.headPivot.rotation.x = Math.max(-0.55, Math.min(0.55, aim * 0.7));
+
+      // ferramentas visíveis
+      for (var ti = 1; ti < 5; ti++) if (rig.tools[ti]) rig.tools[ti].visible = (tool === ti);
+      rig.muzzle.visible = a.mz > 0 && tool === 2;
+      if (rig.muzzle.visible) rig.muzzle.rotation.y = Math.random() * Math.PI;
+      // feixe do "pegar"
+      rig.beam.visible = tool === -1;
+      if (rig.beam.visible) {
+        var bl = a.gd || 2.4;
+        rig.beam.scale.set(1, bl, 1);
+        rig.beam.position.set(0.0, 1.45 + Math.sin(aim) * bl * 0.5, -Math.cos(aim) * bl * 0.5);
+        rig.beam.rotation.x = Math.PI / 2 + aim;
+      }
     }
     function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
     function makeLabel(text, color) {
@@ -4968,11 +5167,13 @@ input[type="range"] {
       var r = remotes.get(p.id);
       if (!r) {
         var color = (p.color != null) ? p.color : colorFor(p.id);
-        var g = makeAvatar(color); g.userData.remoteId = p.id;
+        var g = makeAvatar(); g.userData.remoteId = p.id;
         var label = makeLabel(p.name || 'Player', color); g.add(label);
         g.position.set(p.x || 0, p.y || 0, p.z || 0);
         scene.add(g);
-        r = { id: p.id, group: g, label: label, color: color, name: p.name || 'Player', tx: p.x || 0, ty: p.y || 0, tz: p.z || 0, tyaw: p.bodyYaw || 0, last: performance.now(), deadUntil: 0 };
+        r = { id: p.id, group: g, label: label, color: color, name: p.name || 'Player', tx: p.x || 0, ty: p.y || 0, tz: p.z || 0, tyaw: p.bodyYaw || 0, last: performance.now(), deadUntil: 0,
+              lastPos: null, lastPosT: 0,
+              anim: { vx: 0, vy: 0, vz: 0, g: 1, c: 0, sp: 0, sl: 0, kt: 0, pt: 0, ps: 1, ht: 0, ta: 0, mz: 0, gr: 0, gd: 2.4, tool: 0, yaw: 0, pitch: 0, mb: 0, ph: 0 } };
         remotes.set(p.id, r);
         addScore(p.id, p.name, color);
         resendOwnedWorld(); // quem chegou agora passa a ver o que eu já criei
@@ -4983,7 +5184,29 @@ input[type="range"] {
         addScore(p.id, p.name, r.color); updateBoard();
       }
       if (p.x != null) r.tx = p.x; if (p.y != null) r.ty = p.y; if (p.z != null) r.tz = p.z; if (p.bodyYaw != null) r.tyaw = p.bodyYaw;
-      r.last = performance.now();
+      var now = performance.now(), a = r.anim;
+      if (p.vx != null) { a.vx = +p.vx || 0; a.vz = +p.vz || 0; a.vy = +p.vy || 0; }
+      else if (r.lastPos && p.x != null) { // servidor antigo: estima a velocidade pela posição
+        var dtp = Math.max(0.02, (now - r.lastPosT) / 1000);
+        a.vx += ((p.x - r.lastPos[0]) / dtp - a.vx) * 0.5; a.vz += ((p.z - r.lastPos[2]) / dtp - a.vz) * 0.5; a.vy = (p.y - r.lastPos[1]) / dtp;
+        a.g = Math.abs(p.y - r.lastPos[1]) < 0.02 ? 1 : 0;
+      }
+      if (p.x != null) { r.lastPos = [p.x, p.y, p.z]; r.lastPosT = now; }
+      if (p.g != null) a.g = p.g ? 1 : 0;
+      if (p.c != null) a.c = p.c ? 1 : 0;
+      if (p.sp != null) a.sp = p.sp ? 1 : 0;
+      if (p.sl != null) a.sl = +p.sl || 0;
+      if (p.tool != null) a.tool = p.tool | 0;
+      if (p.yaw != null) a.yaw = +p.yaw || 0;
+      if (p.pitch != null) a.pitch = +p.pitch || 0;
+      if (p.gr != null) a.gr = p.gr ? 1 : 0;
+      if (p.gd != null) a.gd = +p.gd || 2.4;
+      // ações: começam quando o timer remoto "pula" para cima (novo golpe)
+      if (p.kt != null && p.kt > a.kt + 0.06) a.kt = +p.kt;
+      if (p.pt != null && (p.pt > a.pt + 0.06 || (p.ps != null && p.ps !== a.ps && p.pt > 0.1))) { a.pt = +p.pt; a.ps = p.ps || 1; }
+      if (p.ht != null && p.ht > a.ht + 0.06) a.ht = +p.ht;
+      if (p.ta != null && p.ta > a.ta + 0.06) a.ta = +p.ta;
+      r.last = now;
     }
     function removeRemote(id) {
       var r = remotes.get(id); if (r) { scene.remove(r.group); remotes.delete(id); }
@@ -5063,6 +5286,7 @@ input[type="range"] {
       else if (m.t === 'roster') { (m.players || []).forEach(upsertRemote); updateBoard(); }
       else if (m.t === 'state') { upsertRemote(m); }
       else if (m.t === 'leave') { removeRemote(m.id); }
+      else if (m.t === 'shot') { var rs = remotes.get(m.from); if (rs) rs.anim.mz = 0.06; }
       else if (m.t === 'hit') { if (m.to === myId) mpApplyDamage(m.from, m.dmg, m.weapon, m); }
       else if (m.t === 'died') {
         if (m.victim === myId) return; // já tratado localmente
@@ -5120,6 +5344,7 @@ input[type="range"] {
     }
     function mpOnFire(weapon) {
       if (!connected || !player.alive) return;
+      send({ t: 'shot' });
       var hit = mpRaycastPlayers(65);
       if (hit) {
         send({ t: 'hit', to: hit.id, from: myId, dmg: 32, weapon: weapon, x: hit.point.x, y: hit.point.y, z: hit.point.z });
@@ -5195,6 +5420,18 @@ input[type="range"] {
     };
     firePistol = function () { _firePistol(); mpOnFire('pistol'); };
     executeKickImpact = function () { _executeKickImpact(); mpMelee(); };
+    if (typeof executeMeleeHit === 'function') {
+      var _executeMeleeHit = executeMeleeHit;
+      executeMeleeHit = function (range, dmg, impulse, isHeavy) {
+        _executeMeleeHit(range, dmg, impulse, isHeavy);
+        if (!connected || !player.alive) return;
+        var hit = mpRaycastPlayers(range + 0.4);
+        if (hit) {
+          send({ t: 'hit', to: hit.id, from: myId, dmg: isHeavy ? 60 : 20, weapon: isHeavy ? 'hammer' : 'punch', x: hit.point.x, y: hit.point.y, z: hit.point.z });
+          try { flashHitmarker(); spawnSparks(hit.point.x, hit.point.y, hit.point.z, isHeavy ? 10 : 5, 0xff3b3b, 5); } catch (e) {}
+        }
+      };
+    }
     triggerExplosion = function (x, y, z, r, f) {
       _triggerExplosion(x, y, z, r, f);
       if (connected) send({ t: 'explode', x: x, y: y, z: z, r: r, f: f, owner: myId });
@@ -5204,12 +5441,19 @@ input[type="range"] {
     // envia o estado local a ~20 Hz
     setInterval(function () {
       if (!connected || !player) return;
-      send({ t: 'state', x: +player.x.toFixed(3), y: +player.y.toFixed(3), z: +player.z.toFixed(3), yaw: +player.yaw.toFixed(3), bodyYaw: +(player.bodyYaw || 0).toFixed(3), pitch: +player.pitch.toFixed(3), tool: player.tool });
+      var f2 = function (v) { return Math.round((+v || 0) * 100) / 100; };
+      send({ t: 'state', x: +player.x.toFixed(3), y: +player.y.toFixed(3), z: +player.z.toFixed(3), yaw: +player.yaw.toFixed(3), bodyYaw: +(player.bodyYaw || 0).toFixed(3), pitch: +player.pitch.toFixed(3), tool: player.tool,
+        vx: f2(player.vx), vy: f2(player.vy), vz: f2(player.vz), g: player.grounded ? 1 : 0, c: player.crouching ? 1 : 0, sp: player.sprinting ? 1 : 0,
+        sl: f2(Math.max(0, player.slideTimer)), kt: f2(Math.max(0, player.kickTimer)), pt: f2(Math.max(0, player.punchTimer)), ps: player.punchSide > 0 ? 1 : -1,
+        ht: f2(Math.max(0, player.hammerTimer)), ta: f2(Math.max(0, player.throwAnim)), gr: (typeof grabState !== 'undefined' && grabState.target) ? 1 : 0,
+        gd: (typeof grabState !== 'undefined') ? f2(grabState.dist) : 2.4 });
     }, 50);
 
     // ---------- interpolation + world sync loop ----------
+    var lastTick = performance.now();
     function tick() {
       var now = performance.now();
+      var tickDt = Math.min(0.1, Math.max(0.001, (now - lastTick) / 1000)); lastTick = now;
       remotes.forEach(function (r) {
         if (now - r.last > 10000) { removeRemote(r.id); return; }
         if (r.deadUntil && now >= r.deadUntil) { r.deadUntil = 0; r.group.visible = true; }
@@ -5221,6 +5465,7 @@ input[type="range"] {
         while (dy > Math.PI) dy -= Math.PI * 2;
         while (dy < -Math.PI) dy += Math.PI * 2;
         g.rotation.y += dy * 0.25;
+        try { animateRemote(r, tickDt, now / 1000); } catch (e) {}
       });
       if (now - mpLastSync > 80) {
         mpLastSync = now;

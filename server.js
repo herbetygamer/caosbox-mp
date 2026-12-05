@@ -128,6 +128,7 @@ function handleData(client, d) {
   }
 }
 
+const STATE_KEYS = ['x', 'y', 'z', 'yaw', 'bodyYaw', 'pitch', 'vx', 'vy', 'vz', 'g', 'c', 'sp', 'sl', 'kt', 'pt', 'ps', 'ht', 'ta', 'gr', 'gd'];
 function num(v) { v = +v; return Number.isFinite(v) ? v : 0; }
 
 function onMessage(client, text) {
@@ -139,11 +140,12 @@ function onMessage(client, text) {
     if (client.last) client.last.name = client.name;
     broadcast({ t: 'state', id: client.id, name: client.name, color: client.color, x: 0, y: 0, z: 14.5, bodyYaw: 0 }, client.id);
   } else if (m.t === 'state') {
-    client.last = {
-      name: client.name, x: num(m.x), y: num(m.y), z: num(m.z),
-      yaw: num(m.yaw), bodyYaw: num(m.bodyYaw), pitch: num(m.pitch), tool: m.tool | 0
-    };
-    broadcast(Object.assign({ t: 'state', id: client.id, color: client.color }, client.last), client.id);
+    // posição + dados de animação (andar, agachar, chute, soco, marreta, ferramenta, segurar…)
+    const st = { name: client.name };
+    for (const k of STATE_KEYS) if (m[k] !== undefined) st[k] = num(m[k]);
+    st.tool = m.tool | 0;
+    client.last = st;
+    broadcast(Object.assign({ t: 'state', id: client.id, color: client.color }, st), client.id);
   } else {
     // Repasse genérico (hit, died, prop*, bomb*, explode…) — o servidor carimba quem enviou.
     m.from = client.id;
